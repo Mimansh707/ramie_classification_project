@@ -1,0 +1,27 @@
+{
+  "model": "resnet50",
+  "split": "extrapolation",
+  "train_frac": 1.0,
+  "train_images": 1008,
+  "seed": 0,
+  "params": 23512130,
+  "best_epoch": 6,
+  "train_seconds": 917.9,
+  "lr": 0.0001,
+  "weight_decay": 0.0001,
+  "accuracy": 0.9107142857142857,
+  "precision": 0.8484848484848485,
+  "recall": 1.0,
+  "f1": 0.9180327868852459,
+  "roc_auc": 0.9992913832199547,
+  "confusion_matrix": [
+    [
+      138,
+      30
+    ],
+    [
+      0,
+      168
+    ]
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "model": "cnn",
+  "split": "lighting",
+  "train_frac": 1.0,
+  "train_images": 1260,
+  "seed": 0,
+  "params": 1173730,
+  "best_epoch": 17,
+  "train_seconds": 369.6,
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "accuracy": 1.0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "roc_auc": 1.0,
+  "confusion_matrix": [
+    [
+      168,
+      0
+    ],
+    [
+      0,
+      252
+    ]
+  ]
+}

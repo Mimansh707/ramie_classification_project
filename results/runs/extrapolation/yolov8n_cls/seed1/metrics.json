@@ -1,0 +1,26 @@
+{
+  "model": "yolov8n_cls",
+  "split": "extrapolation",
+  "train_frac": 1.0,
+  "train_images": 1008,
+  "seed": 1,
+  "params": 1440850,
+  "train_seconds": 157.3,
+  "lr": 0.0003,
+  "weight_decay": 0.0005,
+  "accuracy": 0.9434523809523809,
+  "precision": 0.9027027027027027,
+  "recall": 0.9940476190476191,
+  "f1": 0.9461756373937678,
+  "roc_auc": 0.9968820861678005,
+  "confusion_matrix": [
+    [
+      150,
+      18
+    ],
+    [
+      1,
+      167
+    ]
+  ]
+}

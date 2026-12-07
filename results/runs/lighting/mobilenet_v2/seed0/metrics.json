@@ -1,0 +1,27 @@
+{
+  "model": "mobilenet_v2",
+  "split": "lighting",
+  "train_frac": 1.0,
+  "train_images": 1260,
+  "seed": 0,
+  "params": 2226434,
+  "best_epoch": 20,
+  "train_seconds": 387.5,
+  "lr": 0.0003,
+  "weight_decay": 0.0001,
+  "accuracy": 1.0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "roc_auc": 1.0,
+  "confusion_matrix": [
+    [
+      168,
+      0
+    ],
+    [
+      0,
+      252
+    ]
+  ]
+}

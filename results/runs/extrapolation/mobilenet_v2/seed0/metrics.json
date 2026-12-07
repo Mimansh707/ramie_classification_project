@@ -1,0 +1,27 @@
+{
+  "model": "mobilenet_v2",
+  "split": "extrapolation",
+  "train_frac": 1.0,
+  "train_images": 1008,
+  "seed": 0,
+  "params": 2226434,
+  "best_epoch": 4,
+  "train_seconds": 363.0,
+  "lr": 0.0003,
+  "weight_decay": 0.0001,
+  "accuracy": 0.9404761904761905,
+  "precision": 0.8936170212765957,
+  "recall": 1.0,
+  "f1": 0.9438202247191011,
+  "roc_auc": 0.998937074829932,
+  "confusion_matrix": [
+    [
+      148,
+      20
+    ],
+    [
+      0,
+      168
+    ]
+  ]
+}

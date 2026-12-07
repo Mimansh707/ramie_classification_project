@@ -1,0 +1,17 @@
+# Environment
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Dataset (not shared)
+plant_dataset/
+data/image_folder/
+*.cache
+
+# Large files
+*.pt
+*.pth
+results/yolo_work/
+yolov8n-cls.pt
+paper_figs/

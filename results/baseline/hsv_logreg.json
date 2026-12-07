@@ -1,0 +1,78 @@
+[
+  {
+    "model": "hsv_logreg",
+    "split": "random",
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "roc_auc": 1.0,
+    "confusion_matrix": [
+      [
+        151,
+        0
+      ],
+      [
+        0,
+        152
+      ]
+    ]
+  },
+  {
+    "model": "hsv_logreg",
+    "split": "grouped",
+    "accuracy": 0.9910714285714286,
+    "precision": 0.9940119760479041,
+    "recall": 0.9880952380952381,
+    "f1": 0.991044776119403,
+    "roc_auc": 0.999468537414966,
+    "confusion_matrix": [
+      [
+        167,
+        1
+      ],
+      [
+        2,
+        166
+      ]
+    ]
+  },
+  {
+    "model": "hsv_logreg",
+    "split": "extrapolation",
+    "accuracy": 0.9404761904761905,
+    "precision": 0.9512195121951219,
+    "recall": 0.9285714285714286,
+    "f1": 0.9397590361445783,
+    "roc_auc": 0.9827097505668935,
+    "confusion_matrix": [
+      [
+        160,
+        8
+      ],
+      [
+        12,
+        156
+      ]
+    ]
+  },
+  {
+    "model": "hsv_logreg",
+    "split": "lighting",
+    "accuracy": 0.9928571428571429,
+    "precision": 0.9960159362549801,
+    "recall": 0.9920634920634921,
+    "f1": 0.9940357852882704,
+    "roc_auc": 0.9997401738473167,
+    "confusion_matrix": [
+      [
+        167,
+        1
+      ],
+      [
+        2,
+        250
+      ]
+    ]
+  }
+]

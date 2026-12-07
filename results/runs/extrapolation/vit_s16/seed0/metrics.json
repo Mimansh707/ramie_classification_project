@@ -1,0 +1,27 @@
+{
+  "model": "vit_s16",
+  "split": "extrapolation",
+  "train_frac": 1.0,
+  "train_images": 1008,
+  "seed": 0,
+  "params": 21666434,
+  "best_epoch": 16,
+  "train_seconds": 1393.5,
+  "lr": 5e-05,
+  "weight_decay": 0.05,
+  "accuracy": 0.6994047619047619,
+  "precision": 0.6245353159851301,
+  "recall": 1.0,
+  "f1": 0.7688787185354691,
+  "roc_auc": 0.9897250566893423,
+  "confusion_matrix": [
+    [
+      67,
+      101
+    ],
+    [
+      0,
+      168
+    ]
+  ]
+}
