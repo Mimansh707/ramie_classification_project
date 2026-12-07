@@ -10,16 +10,15 @@ from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 
-from src.constants import CLASS_TO_IDX, CLASSES, IMAGENET_MEAN, IMAGENET_STD  # noqa: F401
+from src.constants import CLASS_TO_IDX, IMAGENET_MEAN, IMAGENET_STD
 
 
 class ManifestDataset(Dataset):
     """Image classification dataset backed by a manifest DataFrame."""
 
     def __init__(self, frame: pd.DataFrame, transform: transforms.Compose) -> None:
-        self.frame = frame.reset_index(drop=True)
-        self.paths = self.frame["path"].tolist()
-        self.targets = self.frame["label"].map(CLASS_TO_IDX).tolist()
+        self.paths = frame["path"].tolist()
+        self.targets = frame["label"].map(CLASS_TO_IDX).tolist()
         self.transform = transform
 
     def __len__(self) -> int:
@@ -32,8 +31,9 @@ class ManifestDataset(Dataset):
 
 
 def build_transforms(image_size: int, train: bool) -> transforms.Compose:
-    """Augmentation is identical across architectures to keep comparisons fair.
+    """Return the train or eval transform pipeline.
 
+    Augmentation is identical across architectures to keep comparisons fair.
     Vertical flips and rotations are valid because captures are nadir (top-down).
     """
     normalize = transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD)
@@ -72,11 +72,13 @@ def build_dataloaders(
     manifest = pd.read_csv(manifest_csv)
     loaders, frames = {}, {}
     for split in ("train", "val", "test"):
-        frame = manifest[manifest["split"] == split]
-        if split == "train" and train_frac < 1.0:
-            frame = frame.groupby("label", group_keys=False).sample(frac=train_frac, random_state=seed)
-        frame = frame.reset_index(drop=True)
         is_train = split == "train"
+        frame = manifest[manifest["split"] == split]
+        if is_train and train_frac < 1.0:
+            frame = frame.groupby("label", group_keys=False).sample(
+                frac=train_frac, random_state=seed
+            )
+        frame = frame.reset_index(drop=True)
         dataset = ManifestDataset(frame, build_transforms(image_size, train=is_train))
         loaders[split] = DataLoader(
             dataset,

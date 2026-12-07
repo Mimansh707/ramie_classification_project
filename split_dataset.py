@@ -33,7 +33,9 @@ from sklearn.model_selection import train_test_split
 LOGGER = logging.getLogger(__name__)
 
 IMAGE_SUFFIXES = frozenset({".png", ".jpg", ".jpeg"})
-RUN_PATTERN = re.compile(r"^(?P<label>healthy|diseased)_alt(?P<alt>\d+)(?:_light(?P<light>\d+))?$")
+RUN_PATTERN = re.compile(
+    r"^(?P<label>healthy|diseased)_alt(?P<alt>\d+)(?:_light(?P<light>\d+))?$"
+)
 
 VAL_ALTITUDES = frozenset({8})
 TEST_ALTITUDES = frozenset({9})
@@ -45,7 +47,7 @@ def build_manifest(root: Path) -> pd.DataFrame:
     for run_dir in sorted(p for p in root.iterdir() if p.is_dir()):
         match = RUN_PATTERN.match(run_dir.name)
         if match is None:
-            LOGGER.warning("Skipping unrecognized directory: %s", run_dir.name)
+            LOGGER.warning("skipping unrecognized directory %s", run_dir.name)
             continue
         for image_path in sorted(run_dir.iterdir()):
             if image_path.suffix.lower() not in IMAGE_SUFFIXES:
@@ -64,8 +66,11 @@ def build_manifest(root: Path) -> pd.DataFrame:
     return pd.DataFrame.from_records(records)
 
 
-def assign_by_mask(manifest: pd.DataFrame, val_mask: pd.Series, test_mask: pd.Series) -> pd.DataFrame:
+def assign_by_mask(
+    manifest: pd.DataFrame, val_mask: pd.Series, test_mask: pd.Series
+) -> pd.DataFrame:
     """Assign whole runs to partitions using boolean masks over run metadata."""
+    # Overlapping masks would silently leak runs between val and test.
     if (val_mask & test_mask).any():
         raise ValueError("Validation and test masks overlap")
     out = manifest.copy()
@@ -105,7 +110,9 @@ def assign_lighting(manifest: pd.DataFrame) -> pd.DataFrame:
     return assign_by_mask(manifest, val_mask, test_mask)
 
 
-def assign_random(manifest: pd.DataFrame, seed: int, val_frac: float, test_frac: float) -> pd.DataFrame:
+def assign_random(
+    manifest: pd.DataFrame, seed: int, val_frac: float, test_frac: float
+) -> pd.DataFrame:
     """Stratified image-level partition, ignoring run membership."""
     out = manifest.copy()
     holdout = val_frac + test_frac
@@ -134,6 +141,7 @@ def materialize_image_folder(split_df: pd.DataFrame, dest: Path) -> None:
 
 
 def summarize(split_df: pd.DataFrame) -> pd.DataFrame:
+    """Image counts per class and run counts for each partition."""
     counts = split_df.groupby(["split", "label"]).size().unstack(fill_value=0)
     counts["runs"] = split_df.groupby("split")["run"].nunique()
     return counts.reindex(["train", "val", "test"])
@@ -154,7 +162,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(message)s")
 
     manifest = build_manifest(args.data)
-    LOGGER.info("Indexed %d images from %d runs", len(manifest), manifest["run"].nunique())
+    LOGGER.info("indexed %d images from %d runs", len(manifest), manifest["run"].nunique())
 
     strategies = {
         "grouped": assign_grouped(manifest),

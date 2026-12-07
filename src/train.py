@@ -18,7 +18,9 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
-from src.data import CLASSES, build_dataloaders
+
+from src.constants import CLASS_TO_IDX, CLASSES
+from src.data import build_dataloaders
 from src.metrics import compute_metrics
 from src.models import MODEL_DEFAULTS, build_model, count_parameters
 
@@ -41,6 +43,7 @@ def set_seed(seed: int) -> None:
 
 
 def run_epoch(model, loader, criterion, device, optimizer=None) -> tuple[float, float]:
+    """One pass over ``loader``; trains if an optimizer is given. Returns (loss, accuracy)."""
     training = optimizer is not None
     model.train(training)
     loss_sum, correct, seen = 0.0, 0, 0
@@ -70,8 +73,11 @@ def predict_proba(model, loader, device) -> np.ndarray:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Train a ramie disease classifier.")
     parser.add_argument("--model", required=True, choices=sorted(MODEL_DEFAULTS))
-    parser.add_argument("--split", default="grouped",
-                        help="name of a manifest in --splits-dir (grouped, random, extrapolation, lighting)")
+    parser.add_argument(
+        "--split",
+        default="grouped",
+        help="name of a manifest in --splits-dir (grouped, random, extrapolation, lighting)",
+    )
     parser.add_argument("--train-frac", type=float, default=1.0,
                         help="fraction of training images to keep, stratified by class")
     parser.add_argument("--seed", type=int, default=0)
@@ -92,7 +98,9 @@ def main() -> None:
 
     set_seed(args.seed)
     device = resolve_device()
-    split_tag = args.split if args.train_frac >= 1.0 else f"{args.split}_frac{round(args.train_frac * 100)}"
+    split_tag = args.split
+    if args.train_frac < 1.0:
+        split_tag = f"{args.split}_frac{round(args.train_frac * 100)}"
     run_dir = args.out / split_tag / args.model / f"seed{args.seed}"
     run_dir.mkdir(parents=True, exist_ok=True)
 
@@ -115,10 +123,11 @@ def main() -> None:
     optimizer = torch.optim.AdamW(model.parameters(), **hparams)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
 
-    LOGGER.info("%s | split=%s seed=%d device=%s params=%.2fM",
+    LOGGER.info("%s  split %s  seed %d  device %s  params %.2fM",
                 args.model, args.split, args.seed, device, count_parameters(model) / 1e6)
 
-    history, best_loss, best_epoch, best_state, stale = [], float("inf"), 0, None, 0
+    history = []
+    best_loss, best_epoch, best_state, stale = float("inf"), 0, None, 0
     start = time.perf_counter()
     for epoch in range(1, args.epochs + 1):
         train_loss, train_acc = run_epoch(model, loaders["train"], criterion, device, optimizer)
@@ -126,7 +135,7 @@ def main() -> None:
         scheduler.step()
         history.append(dict(epoch=epoch, train_loss=train_loss, train_acc=train_acc,
                             val_loss=val_loss, val_acc=val_acc))
-        LOGGER.info("epoch %02d | train %.4f / %.3f | val %.4f / %.3f",
+        LOGGER.info("epoch %02d  train_loss %.4f  train_acc %.3f  val_loss %.4f  val_acc %.3f",
                     epoch, train_loss, train_acc, val_loss, val_acc)
 
         if val_loss < best_loss:
@@ -135,7 +144,7 @@ def main() -> None:
         else:
             stale += 1
             if stale >= args.patience:
-                LOGGER.info("Early stopping at epoch %d (best epoch %d)", epoch, best_epoch)
+                LOGGER.info("early stop at epoch %d, best epoch %d", epoch, best_epoch)
                 break
     train_seconds = time.perf_counter() - start
 
@@ -144,7 +153,7 @@ def main() -> None:
     pd.DataFrame(history).to_csv(run_dir / "history.csv", index=False)
 
     test_frame = frames["test"]
-    y_true = test_frame["label"].map({c: i for i, c in enumerate(CLASSES)}).to_numpy()
+    y_true = test_frame["label"].map(CLASS_TO_IDX).to_numpy()
     y_prob = predict_proba(model, loaders["test"], device)
     metrics = compute_metrics(y_true, y_prob)
 
@@ -164,7 +173,7 @@ def main() -> None:
         **metrics,
     }
     (run_dir / "metrics.json").write_text(json.dumps(summary, indent=2))
-    LOGGER.info("test | acc %.4f  f1 %.4f  auc %.4f",
+    LOGGER.info("test  acc %.4f  f1 %.4f  auc %.4f",
                 metrics["accuracy"], metrics["f1"], metrics["roc_auc"])
 
 

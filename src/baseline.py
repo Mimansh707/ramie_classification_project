@@ -29,6 +29,7 @@ LOGGER = logging.getLogger(__name__)
 
 
 def hsv_histogram(path: str, bins: int, size: int) -> np.ndarray:
+    """Normalized joint HSV histogram, flattened to ``bins**3`` features."""
     with Image.open(path) as img:
         hsv = np.asarray(img.convert("RGB").resize((size, size)).convert("HSV"))
     hist, _ = np.histogramdd(hsv.reshape(-1, 3), bins=bins, range=[(0, 256)] * 3)
@@ -42,7 +43,8 @@ def featurize(frame: pd.DataFrame, bins: int, size: int) -> tuple[np.ndarray, np
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Color histogram baseline.")
-    parser.add_argument("--splits", nargs="+", default=["random", "grouped", "extrapolation", "lighting"])
+    parser.add_argument("--splits", nargs="+",
+                        default=["random", "grouped", "extrapolation", "lighting"])
     parser.add_argument("--splits-dir", type=Path, default=Path("data/splits"))
     parser.add_argument("--out", type=Path, default=Path("results/baseline"))
     parser.add_argument("--bins", type=int, default=8)
@@ -58,14 +60,16 @@ def main() -> None:
     rows = []
     for split in args.splits:
         manifest = pd.read_csv(args.splits_dir / f"{split}.csv")
-        x_train, y_train = featurize(manifest[manifest["split"] == "train"], args.bins, args.image_size)
-        x_test, y_test = featurize(manifest[manifest["split"] == "test"], args.bins, args.image_size)
+        train = manifest[manifest["split"] == "train"]
+        test = manifest[manifest["split"] == "test"]
+        x_train, y_train = featurize(train, args.bins, args.image_size)
+        x_test, y_test = featurize(test, args.bins, args.image_size)
 
         clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, C=1.0))
         clf.fit(x_train, y_train)
         metrics = compute_metrics(y_test, clf.predict_proba(x_test)[:, 1])
         rows.append({"model": "hsv_logreg", "split": split, **metrics})
-        LOGGER.info("%-13s | acc %.4f  f1 %.4f  auc %.4f",
+        LOGGER.info("%-13s  acc %.4f  f1 %.4f  auc %.4f",
                     split, metrics["accuracy"], metrics["f1"], metrics["roc_auc"])
 
     (args.out / "hsv_logreg.json").write_text(json.dumps(rows, indent=2))

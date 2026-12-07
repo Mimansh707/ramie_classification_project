@@ -31,6 +31,7 @@ MODEL_NAME = "yolov8n_cls"
 
 
 def resolve_device() -> str:
+    """Device string in the form Ultralytics expects ("0" for the first GPU)."""
     if torch.cuda.is_available():
         return "0"
     if torch.backends.mps.is_available():
@@ -96,6 +97,8 @@ def main() -> None:
     # Score test images in manifest order, matching the PyTorch models.
     manifest = pd.read_csv(args.splits_dir / f"{args.split}.csv")
     test_frame = manifest[manifest["split"] == "test"].reset_index(drop=True)
+    # Ultralytics sorts class folders alphabetically, so its index for "diseased"
+    # differs from CLASS_TO_IDX.
     diseased_idx = {v: k for k, v in trained.names.items()}["diseased"]
 
     probs = []
@@ -125,7 +128,8 @@ def main() -> None:
         **metrics,
     }
     (run_dir / "metrics.json").write_text(json.dumps(summary, indent=2))
-    LOGGER.info("test | acc %.4f  f1 %.4f  auc %.4f", metrics["accuracy"], metrics["f1"], metrics["roc_auc"])
+    LOGGER.info("test  acc %.4f  f1 %.4f  auc %.4f",
+                metrics["accuracy"], metrics["f1"], metrics["roc_auc"])
 
 
 if __name__ == "__main__":

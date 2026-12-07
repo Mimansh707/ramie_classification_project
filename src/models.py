@@ -23,7 +23,12 @@ class BaselineCNN(nn.Module):
     ImageNet pretraining.
     """
 
-    def __init__(self, num_classes: int, widths: tuple[int, ...] = (32, 64, 128, 256), dropout: float = 0.3):
+    def __init__(
+        self,
+        num_classes: int,
+        widths: tuple[int, ...] = (32, 64, 128, 256),
+        dropout: float = 0.3,
+    ) -> None:
         super().__init__()
         stages, in_ch = [], 3
         for width in widths:
@@ -39,7 +44,10 @@ class BaselineCNN(nn.Module):
             in_ch = width
         self.features = nn.Sequential(*stages)
         self.classifier = nn.Sequential(
-            nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Dropout(dropout), nn.Linear(in_ch, num_classes)
+            nn.AdaptiveAvgPool2d(1),
+            nn.Flatten(),
+            nn.Dropout(dropout),
+            nn.Linear(in_ch, num_classes),
         )
 
     def forward(self, x):
@@ -47,6 +55,7 @@ class BaselineCNN(nn.Module):
 
 
 def build_model(name: str, num_classes: int) -> nn.Module:
+    """Build an architecture with a new ``num_classes`` head; backbones load ImageNet weights."""
     if name == "cnn":
         return BaselineCNN(num_classes)
     if name == "mobilenet_v2":

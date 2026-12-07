@@ -24,7 +24,7 @@ from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 from torchvision.transforms import functional as TF
 
-from src.constants import CLASS_TO_IDX, IMAGENET_MEAN, IMAGENET_STD
+from src.constants import CLASS_TO_IDX, CLASSES, IMAGENET_MEAN, IMAGENET_STD
 from src.metrics import compute_metrics
 from src.models import MODEL_DEFAULTS, build_model
 from src.train import predict_proba, resolve_device
@@ -42,20 +42,24 @@ SEVERITIES: dict[str, tuple[float, ...]] = {
 
 
 def motion_blur(img: torch.Tensor, length: int) -> torch.Tensor:
+    """Horizontal box blur of a (3, H, W) tensor; ``length`` is odd so the size is kept."""
     kernel = torch.zeros(3, 1, length, length)
     kernel[:, 0, length // 2, :] = 1.0 / length
     return F.conv2d(img.unsqueeze(0), kernel, padding=length // 2, groups=3).squeeze(0)
 
 
-def apply_corruption(image: Image.Image, name: str, level: float, size: int, rng: np.random.Generator) -> torch.Tensor:
+def apply_corruption(
+    image: Image.Image, name: str, level: float, size: int, rng: np.random.Generator
+) -> torch.Tensor:
     """Return a corrupted image as a float tensor in [0, 1]."""
     image = image.resize((size, size), Image.BILINEAR)
     if name == "jpeg":
         buffer = io.BytesIO()
         image.save(buffer, format="JPEG", quality=int(level))
         image = Image.open(buffer).convert("RGB")
-    if name == "downscale":
-        image = image.resize((int(level), int(level)), Image.BILINEAR).resize((size, size), Image.BILINEAR)
+    elif name == "downscale":
+        low = int(level)
+        image = image.resize((low, low), Image.BILINEAR).resize((size, size), Image.BILINEAR)
 
     tensor = TF.to_tensor(image)
     if name == "motion_blur":
@@ -68,7 +72,11 @@ def apply_corruption(image: Image.Image, name: str, level: float, size: int, rng
 
 
 class CorruptedDataset(Dataset):
-    def __init__(self, frame: pd.DataFrame, name: str | None, level: float, size: int, seed: int = 0) -> None:
+    """Test images with one corruption applied; ``name=None`` gives clean inputs."""
+
+    def __init__(
+        self, frame: pd.DataFrame, name: str | None, level: float, size: int, seed: int = 0
+    ) -> None:
         self.paths = frame["path"].tolist()
         self.targets = frame["label"].map(CLASS_TO_IDX).tolist()
         self.name, self.level, self.size, self.seed = name, level, size, seed
@@ -89,6 +97,7 @@ class CorruptedDataset(Dataset):
 
 
 def iter_conditions():
+    """Yield (corruption, severity, level), starting with the clean condition."""
     yield "clean", 0, None
     for name, levels in SEVERITIES.items():
         for severity, level in enumerate(levels, start=1):
@@ -125,7 +134,7 @@ def main() -> None:
     records = []
     for ckpt in checkpoints:
         model_name, seed = ckpt.parent.parent.name, ckpt.parent.name
-        model = build_model(model_name, num_classes=len(CLASS_TO_IDX))
+        model = build_model(model_name, num_classes=len(CLASSES))
         model.load_state_dict(torch.load(ckpt, map_location="cpu"))
         model.to(device).eval()
 
@@ -137,14 +146,14 @@ def main() -> None:
             records.append({"model": model_name, "seed": seed, "corruption": corruption,
                             "severity": severity, "level": level,
                             **{k: v for k, v in metrics.items() if k != "confusion_matrix"}})
-            LOGGER.info("%-12s %s | %-14s s%d | acc %.4f f1 %.4f",
+            LOGGER.info("%-12s %s  %-14s s%d  acc %.4f  f1 %.4f",
                         model_name, seed, corruption, severity, metrics["accuracy"], metrics["f1"])
 
     args.out.mkdir(parents=True, exist_ok=True)
     out_csv = args.out / f"{args.split}.csv"
     pd.DataFrame.from_records(records).to_csv(out_csv, index=False)
     (args.out / f"{args.split}_severities.json").write_text(json.dumps(SEVERITIES, indent=2))
-    LOGGER.info("Wrote %s", out_csv)
+    LOGGER.info("wrote %s", out_csv)
 
 
 if __name__ == "__main__":
