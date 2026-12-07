@@ -119,5 +119,4 @@ results/              metrics, predictions, tables and figures
 ```
 
 Each training run writes `metrics.json`, `predictions.csv` and a training
-history to `results/runs/<split>/<model>/seed<k>/`. Checkpoints (`best.pt`)
-are not tracked in git.
+history to `results/runs/<split>/<model>/seed<k>/`.
